@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cafe Family • ระบบสั่งงาน+Order+Payroll (Demo)</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f5f7fb; margin:0; padding:0; }
+  header { background:#3b82f6; color:white; padding:15px; text-align:center; font-size:1.5em; }
+  nav { display:flex; justify-content:center; gap:10px; margin:10px 0; }
+  nav button { padding:10px 20px; cursor:pointer; border:none; border-radius:5px; background:#2563eb; color:white; }
+  nav button.active { background:#1e40af; }
+  section { display:none; padding:20px; }
+  section.active { display:block; }
+  input, select { padding:5px; margin:5px 0; width:200px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  table, th, td { border:1px solid #ccc; }
+  th, td { padding:8px; text-align:left; }
+  .btn { padding:5px 10px; cursor:pointer; border:none; border-radius:4px; background:#3b82f6; color:white; }
+</style>
+</head>
+<body>
+
+<header>Cafe Family • ระบบสั่งงาน+Order+Payroll (Demo)</header>
+
+<nav>
+  <button id="btnOrder" class="active">Order</button>
+  <button id="btnPayroll">Payroll</button>
+  <button id="btnEmployee">Employee</button>
+</nav>
+
+<!-- Order Section -->
+<section id="sectionOrder" class="active">
+  <h2>สร้าง Order</h2>
+  <label>พนักงาน: 
+    <select id="orderEmployee"></select>
+  </label><br/>
+  <label>รายการ: <input type="text" id="orderItem" placeholder="ชื่อเมนู"/></label><br/>
+  <label>จำนวน: <input type="number" id="orderQty" value="1"/></label><br/>
+  <button id="addOrder" class="btn">เพิ่ม Order</button>
+
+  <h3>Order ปัจจุบัน</h3>
+  <table>
+    <thead>
+      <tr><th>พนักงาน</th><th>รายการ</th><th>จำนวน</th></tr>
+    </thead>
+    <tbody id="orderList"></tbody>
+  </table>
+</section>
+
+<!-- Payroll Section -->
+<section id="sectionPayroll">
+  <h2>Payroll</h2>
+  <table>
+    <thead>
+      <tr><th>พนักงาน</th><th>จำนวน Order</th></tr>
+    </thead>
+    <tbody id="payrollList"></tbody>
+  </table>
+</section>
+
+<!-- Employee Section -->
+<section id="sectionEmployee">
+  <h2>พนักงาน</h2>
+  <label>ชื่อพนักงาน: <input type="text" id="empName"/></label>
+  <button id="addEmp" class="btn">เพิ่มพนักงาน</button>
+
+  <h3>รายชื่อพนักงาน</h3>
+  <ul id="empList"></ul>
+</section>
+
+<script>
+  // ----- Navigation -----
+  const sections = {
+    Order: document.getElementById("sectionOrder"),
+    Payroll: document.getElementById("sectionPayroll"),
+    Employee: document.getElementById("sectionEmployee")
+  };
+  const navButtons = {
+    Order: document.getElementById("btnOrder"),
+    Payroll: document.getElementById("btnPayroll"),
+    Employee: document.getElementById("btnEmployee")
+  };
+  Object.keys(navButtons).forEach(key => {
+    navButtons[key].addEventListener('click', () => {
+      Object.values(sections).forEach(s => s.classList.remove('active'));
+      sections[key].classList.add('active');
+      Object.values(navButtons).forEach(b => b.classList.remove('active'));
+      navButtons[key].classList.add('active');
+    });
+  });
+
+  // ----- Data -----
+  let employees = JSON.parse(localStorage.getItem('employees') || '[]');
+  let orders = JSON.parse(localStorage.getItem('orders') || '[]');
+
+  // ----- Employee -----
+  const empList = document.getElementById('empList');
+  const orderEmployee = document.getElementById('orderEmployee');
+
+  function renderEmployees() {
+    empList.innerHTML = '';
+    orderEmployee.innerHTML = '';
+    employees.forEach((emp, idx) => {
+      const li = document.createElement('li');
+      li.textContent = emp;
+      empList.appendChild(li);
+
+      const option = document.createElement('option');
+      option.value = emp;
+      option.textContent = emp;
+      orderEmployee.appendChild(option);
+    });
+  }
+
+  document.getElementById('addEmp').addEventListener('click', () => {
+    const name = document.getElementById('empName').value.trim();
+    if(name && !employees.includes(name)) {
+      employees.push(name);
+      localStorage.setItem('employees', JSON.stringify(employees));
+      renderEmployees();
+      document.getElementById('empName').value = '';
+    } else alert("กรุณาใส่ชื่อใหม่ หรือพนักงานนี้มีอยู่แล้ว");
+  });
+
+  // ----- Order -----
+  const orderList = document.getElementById('orderList');
+
+  function renderOrders() {
+    orderList.innerHTML = '';
+    orders.forEach(o => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${o.employee}</td><td>${o.item}</td><td>${o.qty}</td>`;
+      orderList.appendChild(tr);
+    });
+  }
+
+  document.getElementById('addOrder').addEventListener('click', () => {
+    const employee = orderEmployee.value;
+    const item = document.getElementById('orderItem').value.trim();
+    const qty = parseInt(document.getElementById('orderQty').value);
+    if(!employee || !item || qty<=0) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+    orders.push({employee,item,qty});
+    localStorage.setItem('orders', JSON.stringify(orders));
+    renderOrders();
+    document.getElementById('orderItem').value = '';
+    document.getElementById('orderQty').value = 1;
+  });
+
+  // ----- Payroll -----
+  const payrollList = document.getElementById('payrollList');
+  function renderPayroll() {
+    payrollList.innerHTML = '';
+    employees.forEach(emp => {
+      const count = orders.filter(o=>o.employee===emp).length;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${emp}</td><td>${count}</td>`;
+      payrollList.appendChild(tr);
+    });
+  }
+
+  // Render all initially
+  renderEmployees();
+  renderOrders();
+  renderPayroll();
+
+  // Update payroll every time orders change
+  const observer = new MutationObserver(renderPayroll);
+  observer.observe(orderList, { childList: true });
+</script>
+
+</body>
+</html>
